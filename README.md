@@ -86,11 +86,11 @@ The AI detects when a customer mentions lawyers or formal complaints and flags t
 │  RAG Pipeline                                       │
 │    ├── PDF + TXT parsing (pdfjs-dist)               │
 │    ├── Sentence-aware chunking with overlap         │
-│    ├── OpenAI text-embedding-3-small                │
+│    ├── Local embeddings (multilingual-e5-small)     │
 │    └── pgvector cosine similarity search            │
 │                                                     │
 │  LLM Layer                                          │
-│    ├── Groq (llama-3.1-8b-instant) — production     │
+│    ├── Groq (gpt-oss-20b) — production              │
 │    └── Ollama (local GGUF model) — development      │
 │                                                     │
 │  PostgreSQL                                         │
@@ -108,7 +108,7 @@ The AI detects when a customer mentions lawyers or formal complaints and flags t
 The backend is not public, but these are the non-trivial parts that were built from scratch:
 
 ### RAG Pipeline
-Documents (PDF or plain text) are chunked using a sentence-aware algorithm with configurable size and overlap to avoid cutting mid-sentence. Each chunk is embedded with `text-embedding-3-small` and stored in PostgreSQL using the `pgvector` extension. At query time, the user message is embedded and the top-k most similar chunks (above a cosine similarity threshold) are injected into the system prompt as context.
+Documents (PDF or plain text) are chunked using a sentence-aware algorithm with configurable size and overlap to avoid cutting mid-sentence. Each chunk is embedded in-process with the multilingual `multilingual-e5-small` model (via Transformers.js, no external API) and stored in PostgreSQL using the `pgvector` extension, so English and Greek questions match documents in either language. If vector search is unavailable, retrieval falls back to PostgreSQL full-text search. At query time, the user message is embedded and the top-k most similar chunks (above a cosine similarity threshold) are injected into the system prompt as context.
 
 The knowledge base used to train this instance is included in the [`knowledge-base/`](knowledge-base/) directory — two FAQ files covering Lumio's policies, shipping, returns, and account management, in both English and Greek.
 
@@ -150,8 +150,8 @@ Admin routes (`/api/ingest`, `/api/stats`) are protected with JWT. Passwords are
 | Runtime | Node.js (ESM) |
 | Framework | Express 5 |
 | Database | PostgreSQL + pgvector |
-| Embeddings | OpenAI text-embedding-3-small |
-| LLM (prod) | Groq — llama-3.1-8b-instant |
+| Embeddings | multilingual-e5-small (local, Transformers.js) |
+| LLM (prod) | Groq — gpt-oss-20b |
 | LLM (dev) | Ollama (local GGUF) |
 | Auth | JWT + bcrypt |
 | PDF parsing | pdfjs-dist |
